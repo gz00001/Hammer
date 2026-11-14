@@ -5,6 +5,7 @@
 import type { SaleRecord } from '../core/types';
 import { recordsFromCsv, type ImportContext } from './csv';
 import { parseSoldListingsPage } from './ebayPage';
+import { extractHtmlFromMhtml, isMhtml } from './mhtml';
 import { fetchMarketplaceInsightsSales, type MarketplaceInsightsQuery } from './marketplaceInsights';
 
 export interface FetchResult {
@@ -47,9 +48,15 @@ function importCsv(file: TextFile, ctx: ImportContext): FetchResult {
   };
 }
 
-/** Reads a file the user chose: a saved eBay results page, or CSV. */
+/** Reads a file the user chose: a saved eBay results page (HTML or single-file MHTML), or CSV. */
 export function importFile(file: TextFile, ctx: ImportContext, parseHtml?: (html: string) => Document): FetchResult {
-  const looksLikeHtml = /\.(html?|xml|mhtml?)$/i.test(file.name) || /<html|<!doctype html|<li[\s>]/i.test(file.text.slice(0, 20_000));
+  if (/\.webarchive$/i.test(file.name)) {
+    throw new Error('Safari .webarchive files cannot be read. In Safari, choose File > Save As and pick "Page Source" instead.');
+  }
+  if (/\.mht(ml)?$/i.test(file.name) || isMhtml(file.text)) {
+    return importSavedPage({ name: file.name, text: extractHtmlFromMhtml(file.text) }, ctx, parseHtml);
+  }
+  const looksLikeHtml = /\.(html?|xml)$/i.test(file.name) || /<html|<!doctype html|<li[\s>]/i.test(file.text.slice(0, 20_000));
   const isCsv = /\.(csv|txt)$/i.test(file.name) && !/<html|<!doctype html/i.test(file.text.slice(0, 2000));
   return looksLikeHtml && !isCsv ? importSavedPage(file, ctx, parseHtml) : importCsv(file, ctx);
 }

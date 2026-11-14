@@ -33,3 +33,30 @@ describe('importFile', () => {
     expect(result.records).toHaveLength(4);
   });
 });
+
+describe('importFile with a single-file save', () => {
+  it('reads a saved page wrapped in MHTML', () => {
+    const qp = page.replace(/=/g, '=3D');
+    const file = [
+      'From: <Saved by Blink>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/related; type="text/html"; boundary="----B----"',
+      '',
+      '------B----',
+      'Content-Type: text/html',
+      'Content-Transfer-Encoding: quoted-printable',
+      '',
+      qp,
+      '------B------',
+    ].join('\r\n');
+    const result = importFile({ name: 'rtx 3080 for sale eBay.mhtml', text: file }, ctx, parseHtml);
+    expect(result.records).toHaveLength(4);
+    expect(result.suggestedName).toBe('rtx 3080');
+  });
+});
+
+describe('importFile with an unsupported save format', () => {
+  it('tells Safari users how to save a readable page instead', () => {
+    expect(() => importFile({ name: 'rtx.webarchive', text: 'bplist00' }, ctx, parseHtml)).toThrow(/Page Source/);
+  });
+});

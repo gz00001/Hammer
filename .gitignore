@@ -4,3 +4,5 @@ dist/
 .DS_Store
 # Saved eBay pages are your own research data; keep them out of the repo.
 captures/
+test-results/
+playwright-report/

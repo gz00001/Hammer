@@ -264,8 +264,8 @@ export function App() {
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      <input ref={newFileInput} type="file" accept=".html,.htm,.csv,text/html,text/csv" multiple hidden onChange={onPick('new')} />
-      <input ref={addFileInput} type="file" accept=".html,.htm,.csv,text/html,text/csv" multiple hidden onChange={onPick('current')} />
+      <input ref={newFileInput} type="file" accept=".html,.htm,.mhtml,.mht,.csv,text/html,text/csv,multipart/related" multiple hidden onChange={onPick('new')} />
+      <input ref={addFileInput} type="file" accept=".html,.htm,.mhtml,.mht,.csv,text/html,text/csv,multipart/related" multiple hidden onChange={onPick('current')} />
 
       <aside className="sidebar">
         <h1>Sold-Price Analyzer</h1>
@@ -455,7 +455,7 @@ export function App() {
             <h2>What did these sell for?</h2>
             <ol>
               <li>Search for your item on eBay and tick <strong>Sold items</strong> in the filters.</li>
-              <li>Save the results page (Ctrl+S or Cmd+S, as "Webpage, HTML only").</li>
+              <li>Save the results page with Ctrl+S or Cmd+S. Any of the browser's web page formats works, except Safari's .webarchive.</li>
               <li>Drop the saved file anywhere on this window, or use <strong>Import new search</strong>.</li>
             </ol>
             <p>A CSV with title, price and date columns works too. More than one page of results? Add each page to the same search.</p>

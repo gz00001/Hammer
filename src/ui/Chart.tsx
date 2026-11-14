@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { Analysis, SalePoint } from '../core/analysis';
 import { ROLLING_WINDOW_DAYS } from '../core/analysis';
 import { leastSquares, polynomialFit, rollingWindow, type Point } from '../core/trend';
@@ -160,6 +160,42 @@ export function Chart({ analysis, currency, trendKind, references, svgRef }: Pro
   /** Outliers beyond the axis are pinned to its edge so they never squash the scale. */
   const clampedY = (point: SalePoint): number => sy(Math.min(y1, Math.max(y0, point.price)));
 
+  // Arrow keys step through the sales in date order, so the chart reads without a mouse.
+  const onKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const count = analysis.points.length;
+    if (count === 0) return;
+    let next: number | null;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next = hover === null ? 0 : Math.min(count - 1, hover + 1);
+        break;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next = hover === null ? count - 1 : Math.max(0, hover - 1);
+        break;
+      case 'PageUp':
+        next = Math.min(count - 1, (hover ?? -1) + 10);
+        break;
+      case 'PageDown':
+        next = Math.max(0, (hover ?? count) - 10);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = count - 1;
+        break;
+      case 'Escape':
+        next = null;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setHover(next);
+  };
+
   const onMove = (event: PointerEvent<SVGSVGElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
     const px = event.clientX - box.left;
@@ -178,7 +214,15 @@ export function Chart({ analysis, currency, trendKind, references, svgRef }: Pro
 
   const hovered = hover === null ? undefined : analysis.points[hover];
   return (
-    <div className="chart" ref={wrapRef}>
+    <div
+      className="chart"
+      ref={wrapRef}
+      tabIndex={0}
+      role="group"
+      aria-label="Sold prices by date. Use the arrow keys to step through the sales, Home and End to jump to the first and last, and Escape to close the details."
+      onKeyDown={onKey}
+      onBlur={() => setHover(null)}
+    >
       <svg
         ref={svgRef}
         xmlns="http://www.w3.org/2000/svg"
@@ -186,7 +230,7 @@ export function Chart({ analysis, currency, trendKind, references, svgRef }: Pro
         height={HEIGHT}
         viewBox={`0 0 ${width} ${HEIGHT}`}
         role="img"
-        aria-label="Sold prices by date. The same sales are listed in the table below."
+        aria-label="Chart of sold prices by date. The same sales are listed in the sales table."
         fontFamily={CHART.font}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
