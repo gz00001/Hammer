@@ -76,6 +76,19 @@ describe('analyze', () => {
     expect(result.dateRange).toEqual({ from: '2026-10-01', to: '2026-10-15' });
   });
 
+  it('gives no trend when the sample is thin, since a few sales make a meaningless slope', () => {
+    const result = analyze(salesAt([100, 90, 80]), DEFAULT_OPTIONS);
+    expect(result.trend).toBeNull();
+    expect(result.weeklyChangePct).toBeNull();
+  });
+
+  it('gives no trend when the sales span less than a week', () => {
+    const sameWeek = Array.from({ length: 12 }, (_, i) =>
+      sale({ itemId: String(i), soldPrice: 100 + i, soldDate: `2026-10-0${(i % 3) + 1}` }),
+    );
+    expect(analyze(sameWeek, DEFAULT_OPTIONS).trend).toBeNull();
+  });
+
   it('returns empty results rather than failing when nothing matches', () => {
     const result = analyze([], DEFAULT_OPTIONS);
     expect(result.stats).toBeNull();

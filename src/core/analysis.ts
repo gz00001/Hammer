@@ -59,13 +59,15 @@ export interface Analysis {
   /** Used sales that closed on a best offer. eBay shows their asking price, not the accepted one. */
   bestOfferCount: number;
   rollingMedian: Point[];
-  /** Theil-Sen line through the used points. */
+  /** Theil-Sen line through the used points. Null when the sample is thin or spans under a week. */
   trend: Line | null;
   weeklyChangePct: number | null;
   dateRange: { from: string; to: string } | null;
 }
 
 export const ROLLING_WINDOW_DAYS = 7;
+/** A trend is only reported when the sales cover at least this many days. */
+export const MIN_TREND_SPAN_DAYS = 7;
 
 export function analyze(records: readonly SaleRecord[], options: AnalysisOptions): Analysis {
   let filteredOutCount = 0;
@@ -105,15 +107,18 @@ export function analyze(records: readonly SaleRecord[], options: AnalysisOptions
   const used = options.includeOutliers ? points : points.filter((p) => !p.isOutlier);
 
   const xy: Point[] = used.map((p) => ({ x: p.day, y: p.price }));
-  const trend = theilSen(xy);
   const first = used[0];
   const last = used[used.length - 1];
+  const thin = used.length < options.minSample;
+  // A slope through a handful of sales, or through a few days, is noise. Say nothing instead.
+  const spansAWeek = first !== undefined && last !== undefined && last.day - first.day >= MIN_TREND_SPAN_DAYS;
+  const trend = !thin && spansAWeek ? theilSen(xy) : null;
 
   return {
     points,
     used,
     stats: summarize(used.map((p) => p.price)),
-    thin: used.length < options.minSample,
+    thin,
     outlierCount: points.length - points.filter((p) => !p.isOutlier).length,
     filteredOutCount,
     unconvertedCount,
