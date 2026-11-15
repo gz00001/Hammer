@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conditionGroup, matchesFilters, NO_FILTERS, parseKeywords } from './filters';
+import { CONDITION_LABELS, conditionGroup, matchesFilters, NO_FILTERS, parseKeywords } from './filters';
 import { sale } from './testing';
 
 describe('conditionGroup', () => {
@@ -57,5 +57,12 @@ describe('matchesFilters', () => {
     const filters = { ...NO_FILTERS, format: 'auction' as const };
     expect(matchesFilters(sale({ format: 'auction' }), 100, filters)).toBe(true);
     expect(matchesFilters(sale({ format: 'bestOffer' }), 100, filters)).toBe(false);
+  });
+});
+
+describe('CONDITION_LABELS', () => {
+  it('names every condition group for display', () => {
+    expect(CONDITION_LABELS.parts).toBe('For parts');
+    expect(CONDITION_LABELS.openBox).toBe('Open box');
   });
 });

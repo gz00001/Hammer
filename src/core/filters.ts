@@ -2,6 +2,18 @@ import type { SaleFormat, SaleRecord } from './types';
 
 export type ConditionGroup = 'new' | 'openBox' | 'refurbished' | 'used' | 'parts' | 'unknown';
 
+/** Display names, in the order resale value usually runs, highest first. */
+export const CONDITION_LABELS: Record<ConditionGroup, string> = {
+  new: 'New',
+  openBox: 'Open box',
+  refurbished: 'Refurbished',
+  used: 'Used',
+  parts: 'For parts',
+  unknown: 'Condition not given',
+};
+
+export const CONDITION_ORDER = Object.keys(CONDITION_LABELS) as ConditionGroup[];
+
 /** Buckets eBay's many condition wordings into the few groups a reseller filters by. */
 export function conditionGroup(condition: string | null): ConditionGroup {
   const text = (condition ?? '').toLowerCase();
@@ -23,6 +35,11 @@ export interface Filters {
   includeKeywords: string[];
   condition: ConditionGroup | 'any';
   format: SaleFormat | 'any';
+  /**
+   * Keep only sales from the most recent this-many days, counted back from the
+   * newest sale in the search (not from today, so older saved pages still work).
+   */
+  recentDays: number | null;
 }
 
 export const NO_FILTERS: Filters = {
@@ -32,6 +49,7 @@ export const NO_FILTERS: Filters = {
   includeKeywords: [],
   condition: 'any',
   format: 'any',
+  recentDays: null,
 };
 
 /** Turns the comma-separated text a user types into a keyword list. */

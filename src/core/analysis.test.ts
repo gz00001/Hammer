@@ -89,6 +89,39 @@ describe('analyze', () => {
     expect(analyze(sameWeek, DEFAULT_OPTIONS).trend).toBeNull();
   });
 
+  it('leaves out sales the user excluded and lists them separately', () => {
+    const records = salesAt([100, 110, 120, 130]);
+    const result = analyze(records, { ...DEFAULT_OPTIONS, excludedIds: [records[1]!.itemId] });
+    expect(result.points.map((p) => p.price)).toEqual([100, 120, 130]);
+    expect(result.excluded.map((p) => p.record.itemId)).toEqual([records[1]!.itemId]);
+    expect(result.excluded[0]?.price).toBe(110);
+    expect(result.stats?.count).toBe(3);
+    expect(result.filteredOutCount).toBe(0);
+  });
+
+  it('keeps only the most recent days of sales, counted back from the newest sale', () => {
+    // Sales on Oct 1 to Oct 15; the last 7 days are Oct 9 to Oct 15.
+    const prices = Array.from({ length: 15 }, (_, i) => 100 + i);
+    const result = analyze(salesAt(prices), { ...DEFAULT_OPTIONS, filters: { ...NO_FILTERS, recentDays: 7 } });
+    expect(result.dateRange).toEqual({ from: '2026-10-09', to: '2026-10-15' });
+    expect(result.points).toHaveLength(7);
+    expect(result.filteredOutCount).toBe(8);
+  });
+
+  it('gives the median and count for each condition group, most valuable first', () => {
+    const records = [
+      ...salesAt([300, 320, 340], { condition: 'Pre-Owned' }),
+      ...salesAt([400, 420], { condition: 'Brand New' }).map((r, i) => ({ ...r, itemId: `n${i}` })),
+      sale({ itemId: 'p1', soldPrice: 90, condition: 'For parts or not working' }),
+    ];
+    const result = analyze(records, { ...DEFAULT_OPTIONS, includeOutliers: true });
+    expect(result.byCondition).toEqual([
+      { group: 'new', count: 2, median: 410 },
+      { group: 'used', count: 3, median: 320 },
+      { group: 'parts', count: 1, median: 90 },
+    ]);
+  });
+
   it('returns empty results rather than failing when nothing matches', () => {
     const result = analyze([], DEFAULT_OPTIONS);
     expect(result.stats).toBeNull();

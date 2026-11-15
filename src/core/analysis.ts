@@ -1,6 +1,6 @@
-import { matchesFilters, NO_FILTERS, type Filters } from './filters';
+import { conditionGroup, CONDITION_ORDER, matchesFilters, NO_FILTERS, type ConditionGroup, type Filters } from './filters';
 import { DEFAULT_OUTLIER_THRESHOLD, flagOutliers } from './outliers';
-import { summarize, type Summary } from './stats';
+import { median, summarize, type Summary } from './stats';
 import { dayNumber, rollingWindow, theilSen, weeklyChangePct, type Line, type Point } from './trend';
 import type { SaleRecord } from './types';
 
@@ -19,6 +19,8 @@ export interface AnalysisOptions {
   includeOutliers: boolean;
   /** Below this many sales the estimate is reported as thin. */
   minSample: number;
+  /** Item numbers the user has set aside as not a fair comparison. */
+  excludedIds: readonly string[];
 }
 
 export const DEFAULT_MIN_SAMPLE = 10;
@@ -31,6 +33,7 @@ export const DEFAULT_OPTIONS: AnalysisOptions = {
   outlierThreshold: DEFAULT_OUTLIER_THRESHOLD,
   includeOutliers: false,
   minSample: DEFAULT_MIN_SAMPLE,
+  excludedIds: [],
 };
 
 /** One sale as analyzed: its display price, day number and outlier flag. */
@@ -41,9 +44,19 @@ export interface SalePoint {
   isOutlier: boolean;
 }
 
+export interface ConditionBreakdown {
+  group: ConditionGroup;
+  count: number;
+  median: number;
+}
+
 export interface Analysis {
   /** Every sale that passed the filters and could be priced, oldest first. */
   points: SalePoint[];
+  /** Sales the user excluded by hand, oldest first, so they can be restored. */
+  excluded: SalePoint[];
+  /** Median and count of the used sales in each condition group, most valuable group first. */
+  byCondition: ConditionBreakdown[];
   /** The points the statistics and trend are built from. */
   used: SalePoint[];
   stats: Summary | null;
@@ -75,6 +88,11 @@ export function analyze(records: readonly SaleRecord[], options: AnalysisOptions
   let missingShippingCount = 0;
   const unconverted = new Set<string>();
   const priced: Omit<SalePoint, 'isOutlier'>[] = [];
+  const excluded: SalePoint[] = [];
+  const excludedIds = new Set(options.excludedIds);
+  const recentDays = options.filters.recentDays;
+  const newestDay = Math.max(...records.map((r) => dayNumber(r.soldDate)));
+  const earliestKept = recentDays !== null && recentDays > 0 ? newestDay - recentDays + 1 : -Infinity;
 
   for (const record of records) {
     const rate = record.currency === options.displayCurrency ? 1 : options.rates[record.currency];
@@ -90,12 +108,17 @@ export function analyze(records: readonly SaleRecord[], options: AnalysisOptions
       else native += record.shippingPrice;
     }
     const price = native * rate;
-    if (!matchesFilters(record, price, options.filters)) {
+    const day = dayNumber(record.soldDate);
+    if (excludedIds.has(record.itemId)) {
+      excluded.push({ record, price, day, isOutlier: false });
+      continue;
+    }
+    if (day < earliestKept || !matchesFilters(record, price, options.filters)) {
       filteredOutCount++;
       continue;
     }
     if (lacksShipping) missingShippingCount++;
-    priced.push({ record, price, day: dayNumber(record.soldDate) });
+    priced.push({ record, price, day });
   }
 
   priced.sort((a, b) => a.day - b.day || a.price - b.price);
@@ -114,8 +137,17 @@ export function analyze(records: readonly SaleRecord[], options: AnalysisOptions
   const spansAWeek = first !== undefined && last !== undefined && last.day - first.day >= MIN_TREND_SPAN_DAYS;
   const trend = !thin && spansAWeek ? theilSen(xy) : null;
 
+  const byCondition: ConditionBreakdown[] = [];
+  for (const group of CONDITION_ORDER) {
+    const prices = used.filter((p) => conditionGroup(p.record.condition) === group).map((p) => p.price);
+    if (prices.length > 0) byCondition.push({ group, count: prices.length, median: median(prices)! });
+  }
+  excluded.sort((a, b) => a.day - b.day);
+
   return {
     points,
+    excluded,
+    byCondition,
     used,
     stats: summarize(used.map((p) => p.price)),
     thin,

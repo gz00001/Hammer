@@ -133,3 +133,32 @@ test('the layout fits a phone-width screen', async ({ page }) => {
   const overflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflows).toBe(false);
 });
+
+test('a sale can be excluded from the comps, survives a reload, and can be restored', async ({ page }) => {
+  await loadSample(page);
+  await page.getByText('Sales table').click();
+  // Pick a sale that is not an outlier, since outliers are already left out of the count.
+  await page.locator('.table-card tbody tr:not(.outlier)').first().getByRole('button', { name: /^Exclude/ }).click();
+  await expect(page.locator('.tile').nth(2)).toContainText('124');
+  await expect(page.locator('.caveats')).toContainText('1 sale was excluded by hand');
+  await page.reload();
+  await expect(page.locator('.tile').nth(2)).toContainText('124');
+  await page.getByRole('button', { name: 'Restore all' }).click();
+  await expect(page.locator('.tile').nth(2)).toContainText('125');
+});
+
+test('the sold-within filter keeps only the most recent sales', async ({ page }) => {
+  await loadSample(page);
+  await page.getByLabel('Sold within').selectOption('30');
+  const counted = Number(await page.locator('.tile').nth(2).locator('.tile-value').innerText());
+  expect(counted).toBeGreaterThan(10);
+  expect(counted).toBeLessThan(125);
+  await expect(page.locator('.caveats')).toContainText('hidden by your filters');
+});
+
+test('medians are broken down by condition', async ({ page }) => {
+  await loadSample(page);
+  const panel = page.getByRole('region', { name: 'Median by condition' });
+  await expect(panel).toContainText('New');
+  await expect(panel).toContainText('Used');
+});

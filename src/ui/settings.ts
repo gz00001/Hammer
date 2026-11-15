@@ -12,6 +12,8 @@ export interface FilterFields {
   maxPrice: string;
   condition: ConditionGroup | 'any';
   format: SaleFormat | 'any';
+  /** '' for all sales, or a number of days such as '30'. */
+  recentDays: string;
 }
 
 export const EMPTY_FILTERS: FilterFields = {
@@ -21,12 +23,15 @@ export const EMPTY_FILTERS: FilterFields = {
   maxPrice: '',
   condition: 'any',
   format: 'any',
+  recentDays: '',
 };
 
 /** Everything the user can set, as typed. Kept in the browser between visits. */
 export interface Settings {
   currentQueryId: string | null;
   filtersByQuery: Record<string, FilterFields>;
+  /** Item numbers excluded by hand, per saved search. */
+  excludedByQuery: Record<string, string[]>;
   priceBasis: PriceBasis;
   includeOutliers: boolean;
   minSample: string;
@@ -52,6 +57,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   currentQueryId: null,
   filtersByQuery: {},
+  excludedByQuery: {},
   priceBasis: 'item',
   includeOutliers: false,
   minSample: String(DEFAULT_MIN_SAMPLE),

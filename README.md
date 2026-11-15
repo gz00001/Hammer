@@ -97,6 +97,16 @@ Dates can be `2026-10-12`, `Oct 12, 2026`, `12 Oct 2026` or US-style
   offer, eBay's results page shows the asking price, not the lower price that was
   accepted. The tool marks those sales and counts them in a note. Use the
   **Sale type** filter to look at auctions or Buy It Now alone.
+- **Clean up the comps.** Every row of the sales table has an **Exclude** button
+  for a sale that isn't a fair comparison (box only, wrong model). Excluded
+  sales stay listed, struck through, with **Restore**, and the choice is kept
+  per search.
+- **Recent sales only.** **Sold within** keeps the most recent 30, 60 or 90
+  days, counted back from the newest sale in the search, so an older saved
+  page still works.
+- **By condition.** When a search mixes conditions, a small table gives the
+  median and count for new, open box, refurbished, used and for-parts sales.
+  Groups below the minimum sample are marked "few".
 - **Median first.** Resale prices skew high, so the headline is the median. The
   10% trimmed mean sits under it.
 - **Outliers** are prices with a modified z-score above 3.5 (median and MAD
@@ -118,7 +128,8 @@ Dates can be `2026-10-12`, `Oct 12, 2026`, `12 Oct 2026` or US-style
 ## Summary JSON for other tools
 
 The **Summary JSON** button, or the command line, gives the median, range, count,
-caveats and the most recent comps, so a valuation can cite real sales:
+caveats, a by-condition breakdown and the most recent comps, so a valuation can
+cite real sales:
 
 ```bash
 npm run summarize -- path/to/saved-page.html

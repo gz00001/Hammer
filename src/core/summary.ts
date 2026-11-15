@@ -1,4 +1,5 @@
 import type { Analysis, AnalysisOptions, PriceBasis } from './analysis';
+import { CONDITION_LABELS, type ConditionGroup } from './filters';
 import type { SaleFormat } from './types';
 
 /** One sold listing cited as evidence for the numbers. */
@@ -37,6 +38,8 @@ export interface SoldSummary {
   trendPctPerWeek: number | null;
   /** Plain-language warnings a consumer should pass on with the numbers. */
   caveats: string[];
+  /** The same sales split by condition, most valuable group first. */
+  byCondition: { condition: ConditionGroup; label: string; sampleSize: number; median: number; thin: boolean }[];
   /** The most recent sales behind the numbers, newest first. */
   comps: Comp[];
 }
@@ -79,6 +82,12 @@ export function buildSummary(input: {
     );
   }
 
+  if (analysis.excluded.length > 0) {
+    caveats.push(
+      `${plural(analysis.excluded.length, 'sale')} ${analysis.excluded.length === 1 ? 'was' : 'were'} excluded by hand as not a fair comparison.`,
+    );
+  }
+
   const comps = [...analysis.used]
     .reverse()
     .slice(0, input.maxComps ?? 20)
@@ -110,6 +119,13 @@ export function buildSummary(input: {
     dateRange: analysis.dateRange,
     trendPctPerWeek: analysis.weeklyChangePct === null ? null : Math.round(analysis.weeklyChangePct * 10) / 10,
     caveats,
+    byCondition: analysis.byCondition.map((row) => ({
+      condition: row.group,
+      label: CONDITION_LABELS[row.group],
+      sampleSize: row.count,
+      median: cents(row.median)!,
+      thin: row.count < options.minSample,
+    })),
     comps,
   };
 }

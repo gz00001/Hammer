@@ -33,11 +33,19 @@ describe('buildSummary', () => {
       dateRange: { from: '2026-10-01', to: '2026-10-10' },
       trendPctPerWeek: 48.3,
       caveats: [],
+      byCondition: [{ condition: 'unknown', label: 'Condition not given', sampleSize: 10, median: 145, thin: false }],
       comps: [
         { itemId: '200000000009', title: 'Example item', price: 190, soldDate: '2026-10-10', condition: null, format: 'buyItNow', url: 'https://www.ebay.com/itm/200000000009' },
         { itemId: '200000000008', title: 'Example item', price: 180, soldDate: '2026-10-09', condition: null, format: 'buyItNow', url: 'https://www.ebay.com/itm/200000000008' },
       ],
     });
+  });
+
+  it('mentions sales the user excluded', () => {
+    const records = salesAt([10, 12, 14, 16]);
+    const options = { ...DEFAULT_OPTIONS, excludedIds: [records[0]!.itemId] };
+    const summary = buildSummary({ queryName: 'x', analysis: analyze(records, options), options, generatedAt });
+    expect(summary.caveats).toContain('1 sale was excluded by hand as not a fair comparison.');
   });
 
   it('says so when the sample is thin', () => {
