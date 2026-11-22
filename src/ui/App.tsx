@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
 import { analyze, type AnalysisOptions } from '../core/analysis';
-import { parseKeywords, type ConditionGroup } from '../core/filters';
+import { CONDITION_LABELS, parseKeywords, type ConditionGroup } from '../core/filters';
 import { DEFAULT_OUTLIER_THRESHOLD } from '../core/outliers';
 import { breakEvenPrice, profit, type ProfitInputs } from '../core/profit';
 import { buildSummary } from '../core/summary';
@@ -94,7 +94,15 @@ export function App() {
     };
   }, [store, currentId]);
 
-  const filters: FilterFields = (currentId && settings.filtersByQuery[currentId]) || EMPTY_FILTERS;
+  const filters: FilterFields = { ...EMPTY_FILTERS, ...((currentId && settings.filtersByQuery[currentId]) || {}) };
+  const excludedIds = useMemo(
+    () => (currentId ? (settings.excludedByQuery[currentId] ?? []) : []),
+    [currentId, settings.excludedByQuery],
+  );
+  const setExcluded = (ids: string[]): void => {
+    if (!currentId) return;
+    update({ excludedByQuery: { ...settings.excludedByQuery, [currentId]: ids } });
+  };
   const setFilters = (patch: Partial<FilterFields>): void => {
     if (!currentId) return;
     update({ filtersByQuery: { ...settings.filtersByQuery, [currentId]: { ...filters, ...patch } } });
@@ -123,6 +131,7 @@ export function App() {
         includeKeywords: parseKeywords(filters.include),
         condition: filters.condition,
         format: filters.format,
+        recentDays: readNumber(filters.recentDays),
       },
       priceBasis: settings.priceBasis,
       displayCurrency: currency,
@@ -130,8 +139,9 @@ export function App() {
       outlierThreshold: DEFAULT_OUTLIER_THRESHOLD,
       includeOutliers: settings.includeOutliers,
       minSample: Math.max(1, Math.round(readNumber(settings.minSample) ?? 1)),
+      excludedIds,
     };
-  }, [filters, settings.priceBasis, settings.rates, settings.includeOutliers, settings.minSample, currency]);
+  }, [filters, settings.priceBasis, settings.rates, settings.includeOutliers, settings.minSample, currency, excludedIds]);
 
   const analysis = useMemo(() => analyze(records, options), [records, options]);
   const summary = useMemo(
@@ -237,7 +247,8 @@ export function App() {
     if (!window.confirm(`Delete "${current.name}" and its ${plural(records.length, 'stored sale')}? This cannot be undone.`)) return;
     await store.deleteQuery(current.id);
     const { [current.id]: _removed, ...filtersByQuery } = settings.filtersByQuery;
-    update({ filtersByQuery });
+    const { [current.id]: _removedExclusions, ...excludedByQuery } = settings.excludedByQuery;
+    update({ filtersByQuery, excludedByQuery });
     await refresh(null);
     setNotice(null);
   }
@@ -264,8 +275,8 @@ export function App() {
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      <input ref={newFileInput} type="file" accept=".html,.htm,.csv,text/html,text/csv" multiple hidden onChange={onPick('new')} />
-      <input ref={addFileInput} type="file" accept=".html,.htm,.csv,text/html,text/csv" multiple hidden onChange={onPick('current')} />
+      <input ref={newFileInput} type="file" accept=".html,.htm,.mhtml,.mht,.csv,text/html,text/csv,multipart/related" multiple hidden onChange={onPick('new')} />
+      <input ref={addFileInput} type="file" accept=".html,.htm,.mhtml,.mht,.csv,text/html,text/csv,multipart/related" multiple hidden onChange={onPick('current')} />
 
       <aside className="sidebar">
         <h1>Sold-Price Analyzer</h1>
@@ -305,6 +316,14 @@ export function App() {
           <>
             <section>
               <h2>Filters</h2>
+              <Field label="Sold within" hint="Counted back from the newest sale in this search">
+                <select value={filters.recentDays} onChange={(e) => setFilters({ recentDays: e.target.value })}>
+                  <option value="">All sales</option>
+                  <option value="30">Most recent 30 days</option>
+                  <option value="60">Most recent 60 days</option>
+                  <option value="90">Most recent 90 days</option>
+                </select>
+              </Field>
               <Field label="Exclude words" hint="Comma-separated, whole words">
                 <input value={filters.exclude} placeholder="box, parts" onChange={(e) => setFilters({ exclude: e.target.value })} />
               </Field>
@@ -455,7 +474,7 @@ export function App() {
             <h2>What did these sell for?</h2>
             <ol>
               <li>Search for your item on eBay and tick <strong>Sold items</strong> in the filters.</li>
-              <li>Save the results page (Ctrl+S or Cmd+S, as "Webpage, HTML only").</li>
+              <li>Save the results page with Ctrl+S or Cmd+S. Any of the browser's web page formats works, except Safari's .webarchive.</li>
               <li>Drop the saved file anywhere on this window, or use <strong>Import new search</strong>.</li>
             </ol>
             <p>A CSV with title, price and date columns works too. More than one page of results? Add each page to the same search.</p>
@@ -525,7 +544,15 @@ export function App() {
                 </li>
               )}
               {analysis.filteredOutCount > 0 && <li>{plural(analysis.filteredOutCount, 'sale')} hidden by your filters.</li>}
-              {otherCaveats.map((caveat) => (
+              {analysis.excluded.length > 0 && (
+                <li>
+                  {plural(analysis.excluded.length, 'sale')} {analysis.excluded.length === 1 ? 'was' : 'were'} excluded by hand as not a fair comparison.{' '}
+                  <button className="link" onClick={() => setExcluded([])}>
+                    Restore all
+                  </button>
+                </li>
+              )}
+              {otherCaveats.filter((caveat) => !caveat.includes('excluded by hand')).map((caveat) => (
                 <li key={caveat}>
                   {caveat}
                   {caveat.includes('best offer') && filters.format === 'any' && (
@@ -537,6 +564,37 @@ export function App() {
                 </li>
               ))}
             </ul>
+
+            {analysis.byCondition.length > 1 && (
+              <section className="card condition-card" aria-label="Median by condition">
+                <h2>Median by condition</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Condition</th>
+                      <th className="num">Median</th>
+                      <th className="num">Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analysis.byCondition.map((row) => {
+                      const few = row.count < options.minSample;
+                      return (
+                        <tr key={row.group} className={few ? 'outlier' : undefined}>
+                          <td>{CONDITION_LABELS[row.group]}</td>
+                          <td className="num">{money(row.median)}</td>
+                          <td className="num">
+                            {row.count}
+                            {few ? ' (few)' : ''}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <p className="field-hint">Rows marked "few" have fewer than {options.minSample} sales, so read them as rough.</p>
+              </section>
+            )}
 
             {shown.length > 0 && (
               <div className="card">
@@ -564,7 +622,10 @@ export function App() {
             )}
 
             <details className="card table-card">
-              <summary>Sales table ({shown.length})</summary>
+              <summary>
+                Sales table ({shown.length}
+                {analysis.excluded.length > 0 ? `, plus ${analysis.excluded.length} excluded` : ''})
+              </summary>
               <div className="table-scroll">
                 <table>
                   <thead>
@@ -576,6 +637,9 @@ export function App() {
                       <th>Condition</th>
                       <th>Type</th>
                       <th>Note</th>
+                      <th>
+                        <span className="visually-hidden">Action</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -598,6 +662,36 @@ export function App() {
                         <td>{point.record.condition ?? ''}</td>
                         <td>{FORMAT_TEXT[point.record.format]}</td>
                         <td>{point.isOutlier ? 'Outlier' : ''}</td>
+                        <td>
+                          <button
+                            className="quiet small"
+                            aria-label={`Exclude ${point.record.title}`}
+                            title="Leave this sale out of every number"
+                            onClick={() => setExcluded([...excludedIds, point.record.itemId])}
+                          >
+                            Exclude
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {[...analysis.excluded].reverse().map((point) => (
+                      <tr key={`x-${point.record.itemId}`} className="excluded">
+                        <td>{formatIsoDate(point.record.soldDate)}</td>
+                        <td className="num">{money(point.price)}</td>
+                        <td className="num" />
+                        <td>{point.record.title}</td>
+                        <td>{point.record.condition ?? ''}</td>
+                        <td>{FORMAT_TEXT[point.record.format]}</td>
+                        <td>Excluded</td>
+                        <td>
+                          <button
+                            className="quiet small"
+                            aria-label={`Restore ${point.record.title}`}
+                            onClick={() => setExcluded(excludedIds.filter((id) => id !== point.record.itemId))}
+                          >
+                            Restore
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

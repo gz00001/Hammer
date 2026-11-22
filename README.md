@@ -29,7 +29,7 @@ no code with that project. The design is in [`docs/design.md`](docs/design.md).
 | --- | --- |
 | 1. Terms check | Partly done. See [`docs/terms-check.md`](docs/terms-check.md). It could only use news coverage, not eBay's own text, so the yes/no is still yours to give. |
 | 2. Parser and analytics core | Built and tested. The statistics are checked against hand-worked values. **The page parser has only been run on synthetic fixtures, not a real eBay page.** |
-| 3. Web UI | Built and exercised in a browser with sample data and the fixtures. |
+| 3. Web UI | Built, with browser tests in `e2e/` covering import, the numbers, profit, exports, reload, keyboard use of the chart and phone width. |
 | 4. Capture extension | Not built. It waits on the terms check. File import covers the same ground manually. |
 | 5. Integration hook | Built: a summary JSON from the app or the command line. |
 | 6. Optional adapters | CSV import is built. The Marketplace Insights adapter is written but has never called the live API and is not in the UI. |
@@ -59,13 +59,22 @@ npm test
 ```
 
 ```bash
+npm run test:e2e
+```
+
+The second runs the app in a real browser (Chromium through Playwright). The
+first time, install the browser with `npx playwright install chromium`.
+
+```bash
 npm run build
 ```
 
 ## Get sold listings into it
 
 1. Search for your item on eBay and tick **Sold items** in the filters.
-2. Save the results page: Ctrl+S or Cmd+S, as "Webpage, HTML only".
+2. Save the results page with Ctrl+S or Cmd+S. "Webpage, HTML only",
+   "Webpage, Complete" and Chrome's "Webpage, Single File" (.mhtml) all work.
+   In Safari, choose "Page Source"; Safari's .webarchive format cannot be read.
 3. Drop the saved file on the app window, or click **Import new search**.
 
 If the search has several pages of results, save each one and use **Add pages**
@@ -88,6 +97,16 @@ Dates can be `2026-10-12`, `Oct 12, 2026`, `12 Oct 2026` or US-style
   offer, eBay's results page shows the asking price, not the lower price that was
   accepted. The tool marks those sales and counts them in a note. Use the
   **Sale type** filter to look at auctions or Buy It Now alone.
+- **Clean up the comps.** Every row of the sales table has an **Exclude** button
+  for a sale that isn't a fair comparison (box only, wrong model). Excluded
+  sales stay listed, struck through, with **Restore**, and the choice is kept
+  per search.
+- **Recent sales only.** **Sold within** keeps the most recent 30, 60 or 90
+  days, counted back from the newest sale in the search, so an older saved
+  page still works.
+- **By condition.** When a search mixes conditions, a small table gives the
+  median and count for new, open box, refurbished, used and for-parts sales.
+  Groups below the minimum sample are marked "few".
 - **Median first.** Resale prices skew high, so the headline is the median. The
   10% trimmed mean sits under it.
 - **Outliers** are prices with a modified z-score above 3.5 (median and MAD
@@ -98,6 +117,10 @@ Dates can be `2026-10-12`, `Oct 12, 2026`, `12 Oct 2026` or US-style
 - **Profit** is `P × (1 − fee% − other%) − per-order fee − shipping − cost`. Every
   input is yours to set. The fee fields start at 13.6% and $0.40, the commonly
   reported eBay US figures for most categories; check eBay's fee page for yours.
+- **Reading the chart without a mouse.** Tab to the chart, then use the arrow
+  keys to step through sales in date order (Page Up and Page Down jump ten,
+  Home and End go to the first and last, Escape closes the details). Every sale
+  is also in the sales table under the chart.
 - **Mixed currencies.** Prices are shown in the currency most of the sales are
   in. Sales in another currency are left out, and counted in a note, until you
   type an exchange rate. The tool does not fetch rates.
@@ -105,7 +128,8 @@ Dates can be `2026-10-12`, `Oct 12, 2026`, `12 Oct 2026` or US-style
 ## Summary JSON for other tools
 
 The **Summary JSON** button, or the command line, gives the median, range, count,
-caveats and the most recent comps, so a valuation can cite real sales:
+caveats, a by-condition breakdown and the most recent comps, so a valuation can
+cite real sales:
 
 ```bash
 npm run summarize -- path/to/saved-page.html
@@ -125,12 +149,13 @@ them, the analytics read them. The UI never touches eBay markup.
 | Path | What is there |
 | --- | --- |
 | `src/core/` | `SaleRecord`, statistics, outliers, trend fits, profit, filters, the analysis pipeline and the summary. No browser or eBay knowledge. |
-| `src/sources/` | Adapters: `ebayPage.ts` (the only file that knows eBay's HTML), `csv.ts`, `marketplaceInsights.ts`, and `index.ts` with the shared `SalesSource` interface. |
+| `src/sources/` | Adapters: `ebayPage.ts` (the only file that knows eBay's HTML), `mhtml.ts` (unwraps single-file saves), `csv.ts`, `marketplaceInsights.ts`, and `index.ts` with the shared `SalesSource` interface. |
 | `src/store/` | IndexedDB storage for saved searches and sales. |
 | `src/export/` | CSV, Excel, PNG and JSON downloads. |
 | `src/ui/` | The React screen and the SVG chart. |
 | `cli/` | The `summarize` command. |
 | `tests/fixtures/` | Synthetic result pages for the parser tests. |
+| `e2e/` | Browser tests of the built app. |
 | `docs/` | The design doc, the terms check and the research notes with sources. |
 
 When eBay changes its page layout, `src/sources/ebayPage.ts` is the one file to

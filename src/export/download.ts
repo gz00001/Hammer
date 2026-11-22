@@ -1,4 +1,3 @@
-import writeXlsxFile from 'write-excel-file/browser';
 import type { SoldSummary } from '../core/summary';
 import type { SaleRecord } from '../core/types';
 import { toCsv } from '../sources/csv';
@@ -25,6 +24,8 @@ export function exportCsv(records: readonly SaleRecord[], queryName: string): vo
 }
 
 export async function exportExcel(records: readonly SaleRecord[], summary: SoldSummary): Promise<void> {
+  // Loaded on first use so the app's first download stays small.
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const blob = await writeXlsxFile([
     {
       data: salesSheet(records),
