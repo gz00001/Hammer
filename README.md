@@ -1,4 +1,8 @@
-# eBay Sold-Price Analyzer
+# Sold-Price Analyzer
+
+> An independent project. It is not affiliated with, endorsed by or sponsored by
+> eBay Inc. "eBay" is a trademark of eBay Inc. and is used here only to say which
+> site's sold listings the tool reads.
 
 A small web tool that turns eBay sold listings into a price you can defend: the
 median, the middle-50% range, a trend, and a profit and break-even estimate.
