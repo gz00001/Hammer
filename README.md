@@ -27,10 +27,10 @@ no code with that project. The design is in [`docs/design.md`](docs/design.md).
 
 | Design-doc milestone | State |
 | --- | --- |
-| 1. Terms check | Partly done. See [`docs/terms-check.md`](docs/terms-check.md). It could only use news coverage, not eBay's own text, so the yes/no is still yours to give. |
+| 1. Terms check | Done against eBay's own User Agreement (effective June 28, 2026). See [`docs/terms-check.md`](docs/terms-check.md). Importing a page you saved yourself reads as allowed for personal use. The extension would need eBay's permission. The final sign-off is the owner's. |
 | 2. Parser and analytics core | Built and tested. The statistics are checked against hand-worked values. **The page parser has only been run on synthetic fixtures, not a real eBay page.** |
 | 3. Web UI | Built, with browser tests in `e2e/` covering import, the numbers, profit, exports, reload, keyboard use of the chart and phone width. |
-| 4. Capture extension | Not built. It waits on the terms check. File import covers the same ground manually. |
+| 4. Capture extension | Not built. It would need eBay's prior express permission under the User Agreement. File import covers the same ground manually. |
 | 5. Integration hook | Built: a summary JSON from the app or the command line. |
 | 6. Optional adapters | CSV import is built. The Marketplace Insights adapter is written but has never called the live API and is not in the UI. |
 
@@ -165,5 +165,5 @@ quietly wrong numbers.
 ## Not decided yet
 
 - **Licence.** None has been chosen, so by default nobody else may reuse this code.
-- **Public release.** Keep the repo private until the terms check has a firm answer.
+- **Real eBay content stays out of the repo.** Saved pages, exported sales and listing screenshots are content belonging to eBay and its sellers. Keep them in `captures/`, which git ignores. See [`docs/terms-check.md`](docs/terms-check.md).
 - The open questions at the end of the design doc.
