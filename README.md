@@ -1,4 +1,6 @@
-# Sold-Price Analyzer
+# Hammer
+
+**What did it actually sell for?** Hammer turns sold listings into the median price, the spread, the trend and your profit.
 
 > An independent project. It is not affiliated with, endorsed by or sponsored by
 > eBay Inc. "eBay" is a trademark of eBay Inc. and is used here only to say which

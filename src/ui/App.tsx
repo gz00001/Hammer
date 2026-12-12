@@ -279,7 +279,7 @@ export function App() {
       <input ref={addFileInput} type="file" accept=".html,.htm,.mhtml,.mht,.csv,text/html,text/csv,multipart/related" multiple hidden onChange={onPick('current')} />
 
       <aside className="sidebar">
-        <h1>Sold-Price Analyzer</h1>
+        <h1>Hammer</h1>
 
         <section>
           <h2>Search</h2>
