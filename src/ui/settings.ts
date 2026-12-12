@@ -73,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   msrp: '',
 };
 
+// Storage keys keep the project's earlier name so saved searches survive the rename.
 const KEY = 'sold-price-analyzer:settings';
 
 export function loadSettings(): Settings {

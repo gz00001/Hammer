@@ -11,6 +11,9 @@ must not fetch eBay pages itself. They are not copies of real eBay pages.
 The parser has therefore **not yet been checked against a real saved page**.
 To do that: run a search on eBay, tick "Sold items", save the page as HTML,
 and either import it in the app or run `npm run summarize -- path/to/page.html`.
-If it reads the page correctly, add a trimmed copy here as a third fixture with
-a test of hand-checked values. If it does not, the error message says which
-part of the page it could not read.
+Keep the saved page in `captures/`, which git ignores, and don't commit it.
+This repository is public, and a real page is eBay's and its sellers' content
+(see `docs/terms-check.md`). If the parser reads the page correctly, write a
+new synthetic fixture here that copies only the page's structure, with made-up
+titles, prices and item numbers, and add a test of hand-checked values. If it
+doesn't, the error message says which part of the page it couldn't read.
