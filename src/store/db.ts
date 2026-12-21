@@ -24,6 +24,7 @@ export interface Store {
   close(): void;
 }
 
+// The database keeps the project's earlier name so saved searches survive the rename.
 export async function openStore(name = 'sold-price-analyzer'): Promise<Store> {
   const db: IDBPDatabase<Schema> = await openDB<Schema>(name, 1, {
     upgrade(database) {

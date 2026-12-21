@@ -1,4 +1,10 @@
-# eBay Sold-Price Analyzer
+# Hammer
+
+**What did it actually sell for?** Hammer turns sold listings into the median price, the spread, the trend and your profit.
+
+> An independent project. It is not affiliated with, endorsed by or sponsored by
+> eBay Inc. "eBay" is a trademark of eBay Inc. and is used here only to say which
+> site's sold listings the tool reads.
 
 A small web tool that turns eBay sold listings into a price you can defend: the
 median, the middle-50% range, a trend, and a profit and break-even estimate.
@@ -27,12 +33,12 @@ no code with that project. The design is in [`docs/design.md`](docs/design.md).
 
 | Design-doc milestone | State |
 | --- | --- |
-| 1. Terms check | Partly done. See [`docs/terms-check.md`](docs/terms-check.md). It could only use news coverage, not eBay's own text, so the yes/no is still yours to give. |
+| 1. Terms check | Done against eBay's own User Agreement (effective June 28, 2026). See [`docs/terms-check.md`](docs/terms-check.md). Importing a page you saved yourself reads as allowed for personal use. The extension would need eBay's permission. The final sign-off is the owner's. |
 | 2. Parser and analytics core | Built and tested. The statistics are checked against hand-worked values. **The page parser has only been run on synthetic fixtures, not a real eBay page.** |
 | 3. Web UI | Built, with browser tests in `e2e/` covering import, the numbers, profit, exports, reload, keyboard use of the chart and phone width. |
-| 4. Capture extension | Not built. It waits on the terms check. File import covers the same ground manually. |
+| 4. Capture extension | Not built. It would need eBay's prior express permission under the User Agreement. File import covers the same ground manually. |
 | 5. Integration hook | Built: a summary JSON from the app or the command line. |
-| 6. Optional adapters | CSV import is built. The Marketplace Insights adapter is written but has never called the live API and is not in the UI. |
+| 6. Optional adapters | CSV import is built. A Marketplace Insights adapter was written and then removed as unused; it is in git history if eBay ever grants API access. |
 
 The first thing to do with this is import one real saved page and see whether
 the parser reads it. [`tests/fixtures/README.md`](tests/fixtures/README.md) says how.
@@ -149,7 +155,7 @@ them, the analytics read them. The UI never touches eBay markup.
 | Path | What is there |
 | --- | --- |
 | `src/core/` | `SaleRecord`, statistics, outliers, trend fits, profit, filters, the analysis pipeline and the summary. No browser or eBay knowledge. |
-| `src/sources/` | Adapters: `ebayPage.ts` (the only file that knows eBay's HTML), `mhtml.ts` (unwraps single-file saves), `csv.ts`, `marketplaceInsights.ts`, and `index.ts` with the shared `SalesSource` interface. |
+| `src/sources/` | Adapters: `ebayPage.ts` (the only file that knows eBay's HTML), `mhtml.ts` (unwraps single-file saves), `csv.ts`, and `index.ts` with the shared `SalesSource` interface. |
 | `src/store/` | IndexedDB storage for saved searches and sales. |
 | `src/export/` | CSV, Excel, PNG and JSON downloads. |
 | `src/ui/` | The React screen and the SVG chart. |
@@ -165,5 +171,5 @@ quietly wrong numbers.
 ## Not decided yet
 
 - **Licence.** None has been chosen, so by default nobody else may reuse this code.
-- **Public release.** Keep the repo private until the terms check has a firm answer.
+- **Real eBay content stays out of the repo.** Saved pages, exported sales and listing screenshots are content belonging to eBay and its sellers. Keep them in `captures/`, which git ignores. See [`docs/terms-check.md`](docs/terms-check.md).
 - The open questions at the end of the design doc.

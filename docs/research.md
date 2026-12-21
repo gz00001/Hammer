@@ -35,7 +35,7 @@ Effect on the build: a struck-through price, "Best offer accepted" and
 "or Best Offer" all mark a sale as best offer; the app and the summary JSON
 carry a caveat with the count.
 
-## Marketplace Insights API (drives `src/sources/marketplaceInsights.ts`)
+## Marketplace Insights API (not used; adapter removed)
 
 - `GET /buy/marketplace_insights/v1_beta/item_sales/search`, sales from the last
   90 days, up to 10,000 items. Label: **Fact-checked** (eBay documentation via
@@ -99,11 +99,7 @@ Marketplace Insights:
 - <https://www.soldcomps.io/blog/ebay-marketplace-insights-api-access>
 - <https://compsniper.com/guides/get-sold-items-ebay-api>
 
-User Agreement:
-- <https://www.theregister.com/2026/01/22/ebay_updates_legalese_to_ban/>
-- <https://www.emarketer.com/content/ebay-joins-amazon-tightening-control-over-ai-shopping-agents>
-- <https://valueaddedresource.net/ebay-bans-ai-agents-updates-arbitration-user-agreement-feb-2026/>
-- <https://www.webpronews.com/ebay-bans-ai-shopping-agents-in-2026-user-agreement-overhaul>
+User Agreement: read directly from eBay; see [`terms-check.md`](terms-check.md).
 
 Fees:
 - <https://taxomate.com/blog/ebay-accounting/ebay-seller-fees>
