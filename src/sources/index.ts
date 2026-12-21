@@ -6,7 +6,6 @@ import type { SaleRecord } from '../core/types';
 import { recordsFromCsv, type ImportContext } from './csv';
 import { parseSoldListingsPage } from './ebayPage';
 import { extractHtmlFromMhtml, isMhtml } from './mhtml';
-import { fetchMarketplaceInsightsSales, type MarketplaceInsightsQuery } from './marketplaceInsights';
 
 export interface FetchResult {
   records: SaleRecord[];
@@ -65,10 +64,3 @@ export const fileSource: SalesSource<TextFile> = {
   fetchSales: async (file, ctx) => importFile(file, ctx),
 };
 
-export const marketplaceInsightsSource: SalesSource<MarketplaceInsightsQuery> = {
-  fetchSales: async (query, ctx) => ({
-    records: await fetchMarketplaceInsightsSales(query, ctx),
-    suggestedName: query.q,
-    notes: [],
-  }),
-};
